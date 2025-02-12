@@ -162,7 +162,7 @@ ClientJS.prototype = {
     return browserData;
   },
 
-  // Get Fingerprint.  Return a 32-bit integer representing the browsers fingerprint.
+  // Get Fingerprint.  Return a 32-bit unsigned integer representing the browsers fingerprint.
   getFingerprint: function() {
     var bar = '|';
 
