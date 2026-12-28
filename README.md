@@ -27,7 +27,7 @@ For a script tag, use either browser bundle. Place this example inside the body.
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/clientjs@1.0.0/dist/client.base.min.js"
-        integrity="sha384-bDzjK9nJTpqvsLiosdVwAAwoNxF2UxMU0ouMxtS9d6QmdjCDj25TiCl6Ltc71PA9" crossorigin="anonymous"></script>
+        integrity="sha384-JHQu5oLqKkNx9VuW7QOmXnNuCVzKQX3fODWM3sSJcHNVaTpjK9XIHtdM3JxZzTGz" crossorigin="anonymous"></script>
 <button id="inspect">Read browser</button>
 <script>
   document.getElementById('inspect').onclick = () => {
