@@ -6,8 +6,6 @@ Different devices can produce the same number. Never use it to authenticate a pe
 
 ## Install
 
-This branch prepares the 0.2.2 release. Use the versioned URLs below after publication.
-
 ```sh
 npm install clientjs@0.2.2
 ```
