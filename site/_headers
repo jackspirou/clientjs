@@ -1,0 +1,7 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+/js/*
+  Access-Control-Allow-Origin: *
+/dist/*
+  Access-Control-Allow-Origin: *
