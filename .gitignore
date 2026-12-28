@@ -103,3 +103,5 @@ $RECYCLE.BIN/
 /test-results/
 /playwright-report/
 *.tgz
+
+/dist/

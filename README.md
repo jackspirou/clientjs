@@ -6,14 +6,15 @@ Different devices can produce the same number. Never use it to authenticate a pe
 
 ## Install
 
-This branch prepares the 0.2.2 release. Use the versioned URLs below after publication.
+This branch prepares the 1.0.0 release. Use the versioned URLs below after publication.
 
 ```sh
-npm install clientjs@0.2.2
+npm install clientjs@1.0.0
 ```
 
 Import the package from a module or use `const { ClientJS } = require('clientjs')`.
-On a server, import only. Construct the client in the browser after the document body exists.
+Imports work during server rendering. Construct the client in the browser.
+The package includes TypeScript declarations. Read the [migration guide](MIGRATION.md) before upgrading an application with saved fingerprints.
 
 ```js
 import { ClientJS } from 'clientjs';
@@ -24,11 +25,11 @@ function readBrowser() {
 }
 ```
 
-For a script tag, use the base build. Place this example inside the body.
+For a script tag, use either browser bundle. Place this example inside the body.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/clientjs@0.2.2/dist/client.base.min.js"
-        integrity="sha384-Nqx2McHz0wdJyQhKl6NutDNyFI/Ayhh21M0X8/bmkNCI5TPILtTbqdRQzIIpddeQ" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/clientjs@1.0.0/dist/client.base.min.js"
+        integrity="sha384-bDzjK9nJTpqvsLiosdVwAAwoNxF2UxMU0ouMxtS9d6QmdjCDj25TiCl6Ltc71PA9" crossorigin="anonymous"></script>
 <button id="inspect">Read browser</button>
 <script>
   document.getElementById('inspect').onclick = () => {
@@ -49,20 +50,12 @@ Pass strings in a consistent order. Parser updates can change derived fields.
 When the browser hides device or OS details, a getter can return `undefined`.
 A user-agent string alone cannot reliably distinguish Windows 10 from Windows 11.
 
-## Browser bundles
+## Browser support
 
-| File under `dist/` | Java version | Flash version |
-| --- | --- | --- |
-| `client.base.min.js` | Throws | Throws |
-| `client.min.js` | Included | Included |
-| `client.java.min.js` | Included | Throws |
-| `client.flash.min.js` | Throws | Included |
-
-Browser bundlers select the base build. The CommonJS entry retains both plugin vendors for compatibility.
-Those vendors may insert elements during browser import. Prefer the base build.
-
-Migrate Bower and plugin consumers to npm and the base API before 1.0.
-The old website script uses a different timezone format. Switch only after checking stored fingerprint compatibility.
+The test suite runs on the Chromium, Firefox and WebKit versions pinned by Playwright.
+Use a modern browser with native classes and private fields.
+The browser scripts expose `window.ClientJS`. Both script names load the same API.
+Wait until `document.body` exists before using any font or default fingerprint method.
 
 ## API
 
@@ -123,12 +116,6 @@ client.getDeviceXDPI();
 client.getDeviceYDPI();
 
 client.getPlugins();
-client.isJava();
-client.getJavaVersion(); // functional only in java and full builds, throws an error otherwise
-client.isFlash();
-client.getFlashVersion(); // functional only in flash and full builds, throws an error otherwise
-client.isSilverlight();
-client.getSilverlightVersion();
 
 client.getMimeTypes();
 client.isMimeTypes();
@@ -161,7 +148,7 @@ npm run checks
 
 Open `site/index.html` after building for the local demo.
 Run `npm run lint` for automatic fixes. The checks leave source files unchanged.
-Keep generated bundles and maps in sync for 0.2.x Git consumers.
+Build artifacts go into the npm tarball. Keep them out of Git.
 
 ## Release
 

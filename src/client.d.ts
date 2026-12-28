@@ -1,0 +1,68 @@
+export interface BrowserData {
+  ua: string;
+  browser: { name?: string; version?: string; major?: string };
+  cpu: { architecture?: string };
+  device: { type?: string; vendor?: string; model?: string };
+  engine: { name?: string; version?: string };
+  os: { name?: string; version?: string };
+}
+
+export declare class ClientJS {
+  getSoftwareVersion(): string;
+  getBrowserData(): BrowserData;
+  getFingerprint(): number;
+  getCustomFingerprint(...values: string[]): number;
+  getUserAgent(): string;
+  getUserAgentLowerCase(): string;
+  getBrowser(): string | undefined;
+  getBrowserVersion(): string | undefined;
+  getBrowserMajorVersion(): string | undefined;
+  isIE(): boolean;
+  isChrome(): boolean;
+  isFirefox(): boolean;
+  isSafari(): boolean;
+  isMobileSafari(): boolean;
+  isOpera(): boolean;
+  getEngine(): string | undefined;
+  getEngineVersion(): string | undefined;
+  getOS(): string | undefined;
+  getOSVersion(): string | undefined;
+  isWindows(): boolean;
+  isMac(): boolean;
+  isLinux(): boolean;
+  isUbuntu(): boolean;
+  isSolaris(): boolean;
+  getDevice(): string | undefined;
+  getDeviceType(): string | undefined;
+  getDeviceVendor(): string | undefined;
+  getCPU(): string | undefined;
+  isMobile(): boolean;
+  isMobileMajor(): boolean;
+  isMobileAndroid(): boolean;
+  isMobileOpera(): boolean;
+  isMobileWindows(): boolean;
+  isMobileBlackBerry(): boolean;
+  isMobileIOS(): boolean;
+  isIphone(): boolean;
+  isIpad(): boolean;
+  isIpod(): boolean;
+  getScreenPrint(): string;
+  getColorDepth(): number;
+  getCurrentResolution(): string;
+  getAvailableResolution(): string;
+  getDeviceXDPI(): number | undefined;
+  getDeviceYDPI(): number | undefined;
+  getPlugins(): string;
+  isMimeTypes(): boolean;
+  getMimeTypes(): string;
+  isFont(font: string): boolean;
+  getFonts(): string;
+  isLocalStorage(): boolean;
+  isSessionStorage(): boolean;
+  isCookie(): boolean;
+  getTimeZone(): string;
+  getLanguage(): string;
+  getSystemLanguage(): string;
+  isCanvas(): boolean;
+  getCanvasPrint(): string;
+}
