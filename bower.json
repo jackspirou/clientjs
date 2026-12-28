@@ -1,26 +1,16 @@
 {
   "name": "clientjs",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "main": [
     "dist/client.base.min.js"
   ],
   "ignore": [
-    ".husky",
-    ".drone.sec",
-    ".drone.yml",
-    ".eslintignore",
-    ".eslintrc.js",
-    ".gitignore",
-    ".lintstagedrc",
-    ".release-it.json",
-    "commitlint.config.js",
-    "karma",
+    "**/.*",
     "node_modules",
-    "package-lock.json",
-    "package.json",
-    "sauce.json",
-    "scripts",
+    "plans",
     "specs",
-    "webpack.config.js"
+    "site",
+    "*.mjs",
+    "package*.json"
   ]
 }

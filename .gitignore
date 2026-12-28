@@ -1,6 +1,3 @@
-##
-# DRONE
-##
 .secrets.yml
 sauce.json
 
@@ -102,3 +99,7 @@ $RECYCLE.BIN/
 # VSCode + Plugins
 .history
 .vscode
+
+/test-results/
+/playwright-report/
+*.tgz

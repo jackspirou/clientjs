@@ -1,134 +1,6 @@
-//
-// ClientJS.  An easy to use, simple, and flexible client information library written in JavaScript.
-//
-//      Version: 0.1.11
-//
-//      Original Author: Jack Spirou
-//      Original Data: 5 Nov 2013
-
-// ClientJS.  Return a JavaScript object containing information collected about a client.
-//            Return browser/device fingerprint as a 32 bit integer hash ID.
-
-// BUILT UPON:
-//      - https://github.com/Valve/fingerprintjs
-//      - http://darkwavetech.com/device_fingerprint.html
-//      - detectmobilebrowsers.com JavaScript Mobile Detection Script
-
-// Dependencies Include:
-//      - ua-parser.js
-//      - fontdetect.js
-//      - swfobject.js
-//      - murmurhash3.js
-
-// BROWSER FINGERPRINT DATA POINTS
-//      - userAgent
-//      - screenPrint
-//          - colordepth
-//          - currentResolution
-//          - availableResolution
-//          - deviceXDPI
-//          - deviceYDPI
-//      - plugin list
-//      - font list
-//      - localStorage
-//      - sessionStorage
-//      - timezone
-//      - language
-//      - systemLanguage
-//      - cookies
-//      - canvasPrint
-
-// METHOD Naming CONVENTION
-//      is[MethodName]  = return boolean
-//      get[MethodName] = return int|string|object
-
-// METHODS
-//
-//      var client = new ClientJS();
-//
-//      client.getSoftwareVersion();
-//      client.getBrowserData();
-//      client.getFingerprint();
-//      client.getCustomFingerprint(...);
-//
-//      client.getUserAgent();
-//      client.getUserAgentLowerCase();
-//
-//      client.getBrowser();
-//      client.getBrowserVersion();
-//      client.getBrowserMajorVersion();
-//      client.isIE();
-//      client.isChrome();
-//      client.isFirefox();
-//      client.isSafari();
-//      client.isMobileSafari();
-//      client.isOpera();
-//
-//      client.getEngine();
-//      client.getEngineVersion();
-//
-//      client.getOS();
-//      client.getOSVersion();
-//      client.isWindows();
-//      client.isMac();
-//      client.isLinux();
-//      client.isUbuntu();
-//      client.isSolaris();
-//
-//      client.getDevice();
-//      client.getDeviceType();
-//      client.getDeviceVendor();
-//
-//      client.getCPU();
-//
-//      client.isMobile();
-//      client.isMobileMajor();
-//      client.isMobileAndroid();
-//      client.isMobileOpera();
-//      client.isMobileWindows();
-//      client.isMobileBlackBerry();
-//
-//      client.isMobileIOS();
-//      client.isIphone();
-//      client.isIpad();
-//      client.isIpod();
-//
-//      client.getScreenPrint();
-//      client.getColorDepth();
-//      client.getCurrentResolution();
-//      client.getAvailableResolution();
-//      client.getDeviceXDPI();
-//      client.getDeviceYDPI();
-//
-//      client.getPlugins();
-//      client.isJava();
-//      client.getJavaVersion();
-//      client.isFlash();
-//      client.getFlashVersion();
-//      client.isSilverlight();
-//      client.getSilverlightVersion();
-//
-//      client.getMimeTypes();
-//      client.isMimeTypes();
-//
-//      client.isFont();
-//      client.getFonts();
-//
-//      client.isLocalStorage();
-//      client.isSessionStorage();
-//      client.isCookie();
-//
-//      client.getTimeZone();
-//
-//      client.getLanguage();
-//      client.getSystemLanguage();
-//
-//      client.isCanvas();
-//      client.getCanvasPrint();
-
 'use strict';
 
-var globalThis = require('globalthis/polyfill')();
+var browserGlobal = require('globalthis/polyfill')();
 var murmurhash3_32_gc = require('murmurhash-js/murmurhash3_gc');
 var UAParser = require('ua-parser-js');
 var Detector = require('./vendor/fontdetect');
@@ -140,6 +12,11 @@ var fontDetective; // Global font detective object.
 var ClientJS = function() {
   var parser = new UAParser;
   browserData = parser.getResult();
+  // Keep the 0.2.1 hash input even though newer parsers accept longer UAs.
+  var ua = navigator.userAgent;
+  if (ua && ua.length > 255) {
+    browserData.ua = ua.trim().slice(0, 255);
+  }
   fontDetective = new Detector();
   return this;
 };
@@ -153,8 +30,7 @@ ClientJS.prototype = {
 
   // Get Software Version.  Return a string containing this software version number.
   getSoftwareVersion: function() {
-    var version = "0.1.11";
-    return version;
+    return require('../package.json').version;
   },
 
   // Get Browser Data.  Return an object containing browser user agent.
@@ -463,6 +339,7 @@ ClientJS.prototype = {
 
   // Get Plugins.  Return a string containing a list of installed plugins.
   getPlugins: function() {
+    if (!navigator.plugins) return "";
     var pluginsList = "";
 
     for (var i = 0; i < navigator.plugins.length; i++) {
@@ -487,7 +364,7 @@ ClientJS.prototype = {
 
   // Is Flash.  Check if Flash is installed.
   isFlash: function() {
-    var objPlugin = navigator.plugins["Shockwave Flash"];
+    var objPlugin = navigator.plugins && navigator.plugins["Shockwave Flash"];
     if (objPlugin) {
       return true;
     }
@@ -501,7 +378,7 @@ ClientJS.prototype = {
 
   // Is Silverlight.  Check if Silverlight is installed.
   isSilverlight: function() {
-    var objPlugin = navigator.plugins["Silverlight Plug-In"];
+    var objPlugin = navigator.plugins && navigator.plugins["Silverlight Plug-In"];
     if (objPlugin) {
       return true;
     }
@@ -511,7 +388,7 @@ ClientJS.prototype = {
   // Get Silverlight Version.  Return a string containing the Silverlight Version.
   getSilverlightVersion: function() {
     if (this.isSilverlight()) {
-      var objPlugin = navigator.plugins["Silverlight Plug-In"];
+      var objPlugin = navigator.plugins && navigator.plugins["Silverlight Plug-In"];
       return objPlugin.description;
     }
     return "";
@@ -579,8 +456,8 @@ ClientJS.prototype = {
   // Is Local Storage.  Check if local storage is enabled.
   isLocalStorage: function() {
     try {
-      return !!globalThis.localStorage;
-    } catch (e) {
+      return !!browserGlobal.localStorage;
+    } catch {
       return true; // SecurityError when referencing it means it exists
     }
   },
@@ -588,8 +465,8 @@ ClientJS.prototype = {
   // Is Session Storage.  Check if session storage is enabled.
   isSessionStorage: function() {
     try {
-      return !!globalThis.sessionStorage;
-    } catch (e) {
+      return !!browserGlobal.sessionStorage;
+    } catch {
       return true; // SecurityError when referencing it means it exists
     }
   },
@@ -649,7 +526,7 @@ ClientJS.prototype = {
       // check if context and context 2d exists
       return !!(elem.getContext && elem.getContext('2d'));
 
-    } catch (e) {
+    } catch {
 
       // catch if older browser
       return false;
@@ -659,39 +536,30 @@ ClientJS.prototype = {
   // Get Canvas Print.  Return a string containing the canvas URI data.
   getCanvasPrint: function() {
 
-    // create a canvas element
     var canvas = document.createElement('canvas');
 
-    // define a context var that will be used for browsers with canvas support
-    var ctx;
-
-    // try/catch for older browsers that don't support the canvas element
     try {
-
-      // attempt to give ctx a 2d canvas context value
-      ctx = canvas.getContext('2d');
-
-    } catch (e) {
-
-      // return empty string if canvas element not supported
-      return "";
+      var ctx = canvas.getContext('2d');
+      if (!ctx) return '';
+      // https://www.browserleaks.com/canvas#how-does-it-work
+      // Text with lowercase/uppercase/punctuation symbols
+      var txt = 'ClientJS,org <canvas> 1.0';
+      ctx.textBaseline = "top";
+      // The most common type
+      ctx.font = "14px 'Arial'";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = "#f60";
+      ctx.fillRect(125, 1, 62, 20);
+      // Some tricks for color mixing to increase the difference in rendering
+      ctx.fillStyle = "#069";
+      ctx.fillText(txt, 2, 15);
+      ctx.fillStyle = "rgba(102, 204, 0, 0.7)";
+      ctx.fillText(txt, 4, 17);
+      return canvas.toDataURL();
+    } catch {
+      // Restricted frames can also deny export after drawing succeeds.
+      return '';
     }
-
-    // https://www.browserleaks.com/canvas#how-does-it-work
-    // Text with lowercase/uppercase/punctuation symbols
-    var txt = 'ClientJS,org <canvas> 1.0';
-    ctx.textBaseline = "top";
-    // The most common type
-    ctx.font = "14px 'Arial'";
-    ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = "#f60";
-    ctx.fillRect(125, 1, 62, 20);
-    // Some tricks for color mixing to increase the difference in rendering
-    ctx.fillStyle = "#069";
-    ctx.fillText(txt, 2, 15);
-    ctx.fillStyle = "rgba(102, 204, 0, 0.7)";
-    ctx.fillText(txt, 4, 17);
-    return canvas.toDataURL();
   }
 };
 

@@ -1,0 +1,29 @@
+name: Publish candidate
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/checks.yml
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15.1'
+          package-manager-cache: false
+      - name: Check the tag and publish the tested tarball
+        run: |
+          version=$(tar -xOf clientjs-*.tgz package/package.json | jq -er .version)
+          test "v$version" = "$GITHUB_REF_NAME"
+          npm publish "clientjs-$version.tgz" --tag next --provenance --ignore-scripts

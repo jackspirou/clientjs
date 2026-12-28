@@ -1,6 +1,8 @@
 'use strict';
 
-var swfobject = require('../vendor/swfobject');
+// Plugin initialization may write into the document. Never run it during SSR.
+var swfobject = typeof window !== 'undefined' && typeof document !== 'undefined'
+  && typeof navigator !== 'undefined' && require('../vendor/swfobject');
 
 // Get Flash Version. Return a string containing the Flash Version.
 module.exports = function getFlashVersion() {

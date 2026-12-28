@@ -1,7 +1,7 @@
 {
   "name": "clientjs",
-  "version": "0.2.1",
-  "homepage": "https://clientjs.org",
+  "version": "0.2.2",
+  "homepage": "https://github.com/jackspirou/clientjs#readme",
   "repository": {
     "type": "git",
     "url": "https://github.com/jackspirou/clientjs.git"
@@ -32,65 +32,43 @@
     "url": "https://github.com/jackspirou/clientjs/issues"
   },
   "scripts": {
-    "build": "webpack -c webpack.config.js",
-    "checks": "npm run lint && npm test && npm run build",
-    "lint": "eslint --fix '**/*.js'",
-    "lint:check": "eslint '**/*.js'",
-    "postinstall": "node scripts/install.js",
-    "posttest": "npm run test:aircover",
-    "prepare": "husky install",
-    "prepublishOnly": "npm run checks",
-    "preversion": "npm run checks",
-    "test": "npm run test:local",
-    "test:local": "karma start karma/local.conf.js",
-    "test:aircover": "karma start karma/aircover.conf.js",
-    "test:drone": "karma start karma/drone.conf.js"
+    "build": "rollup -c",
+    "checks": "npm run lint:check && npm run build && npm test && npm run test:pack",
+    "lint": "eslint . --fix",
+    "lint:check": "eslint . --max-warnings 0",
+    "test": "playwright test",
+    "test:pack": "node --test specs/package.test.mjs",
+    "prepack": "npm run build",
+    "test:browser": "playwright test",
+    "test:docs": "playwright test docs",
+    "test:compat": "playwright test variants browser"
   },
   "main": "src/client.js",
   "browser": "dist/client.base.min.js",
   "files": [
-    "dist/**/*",
+    "dist",
+    "src",
     "logo.jpg",
-    "scripts/**/*",
-    "src/**/*",
-    "!.eslintrc.js"
+    "NOTICE",
+    "CHANGELOG.md"
   ],
   "devDependencies": {
-    "@commitlint/cli": "^13.2.1",
-    "@commitlint/config-conventional": "^13.2.0",
-    "@release-it/bumper": "^3.0.1",
-    "@release-it/keep-a-changelog": "^2.3.0",
-    "eslint": "^7.32.0",
-    "husky": "^7.0.4",
-    "istanbul-instrumenter-loader": "^3.0.1",
-    "jasmine-core": "^3.10.1",
-    "karma": "^6.3.5",
-    "karma-chrome-launcher": "^3.1.0",
-    "karma-coverage-istanbul-reporter": "^3.0.3",
-    "karma-firefox-launcher": "^2.1.1",
-    "karma-jasmine": "^4.0.1",
-    "karma-opera-launcher": "^1.0.0",
-    "karma-safari-launcher": "^1.0.0",
-    "karma-sauce-launcher": "^4.3.6",
-    "karma-sourcemap-loader": "^0.3.8",
-    "karma-webpack": "^4.0.2",
-    "lint-staged": "11.2.3",
-    "release-it": "^14.11.6",
-    "terser-webpack-plugin": "^4.2.3",
-    "webpack": "^4.44.2",
-    "webpack-cli": "^4.9.1"
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "@rollup/plugin-commonjs": "29.1.2",
+    "@rollup/plugin-json": "6.2.0",
+    "@rollup/plugin-node-resolve": "16.1.0",
+    "@rollup/plugin-terser": "1.1.0",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "rollup": "5.2.1"
   },
   "dependencies": {
     "globalthis": "^1.0.2",
     "inherits": "^2.0.4",
     "murmurhash-js": "^1.0.0",
-    "ua-parser-js": "^0.7.30"
+    "ua-parser-js": "0.7.42"
   },
   "license": "Apache-2.0",
-  "licenses": [
-    {
-      "type": "Apache-2.0",
-      "url": "http://www.apache.org/licenses/LICENSE-2.0"
-    }
-  ]
+  "packageManager": "npm@11.21.3"
 }

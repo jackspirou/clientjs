@@ -1,105 +1,75 @@
-![ClientJS logo](logo.jpg)
+# ClientJS
 
-**Device information and digital fingerprinting written in _pure_ JavaScript.**
+ClientJS reads browser information and calculates a 32-bit fingerprint on request.
+A fingerprint can change when browser settings, fonts, display geometry or privacy protections change.
+Different devices can produce the same number. Never use it to authenticate a person.
 
-[![Sauce Test Status](https://saucelabs.com/buildstatus/clientjs)](https://saucelabs.com/u/clientjs) [![Build Status](http://beta.drone.io/api/badges/jackspirou/clientjs/status.svg)](http://beta.drone.io/jackspirou/clientjs) [![Aircover Coverage](https://aircover.co/badges/jackspirou/clientjs/coverage.svg)](https://aircover.co/jackspirou/clientjs)<!--[![Kanban board for ClientJS issues at https://huboard.com/jackspirou/clientjs](https://img.shields.io/badge/Hu-Board-7965cc.svg)](https://huboard.com/jackspirou/clientjs) [![Join the chat at https://gitter.im/jackspirou/clientjs](https://badges.gitter.im/jackspirou/clientjs.svg)](https://gitter.im/jackspirou/clientjs)-->
+## Install
 
-
-[![Sauce Test Status](https://saucelabs.com/browser-matrix/clientjs.svg)](https://saucelabs.com/u/clientjs)
-
-ClientJS is a JavaScript library that makes digital fingerprinting easy, while also exposing all the browser data-points used in generating fingerprints.
-
-If you want to fingerprint browsers, you are **_probably_** also interested in other client-based information, such as screen resolution, operating system, browser type, device type, and much more.
-
-Below are some features that make ClientJS different from other fingerprinting libraries:
-- It's pure native JavaScript
-- It's decently lightweight at ~55 KB (full bundle) or ~28 KB (minimal bundle)
-- All user data points are available by design, not just the 32bit integer fingerprint
-
-<!-- ## Documentation and Demos
-You can find more documentation and demos on each method at [clientjs.org](https://clientjs.org/). -->
-
-## Installation
-To use ClientJS, simply include `dist/client.base.min.js` or one of the other bundles (see [bundles](#bundles) section for more details)
-
-### npm
-
-```shell
-npm install clientjs
+```sh
+npm install clientjs@0.2.2
 ```
 
-## Fingerprinting
-Digital fingerprints are based on device/browser settings.
-They allow you to make an "educated guess" about the identify of a new or returning visitor.
-By taking multiple data points, combining them, and representing them as a number, you can be surprisingly accurate at recognizing not only browsers and devices, but also individual users.
-
-This is useful for identifying users or devices without cookies or sessions.
-It is not a full proof technique, but it has been shown to be statistically significant at accurately identifying devices.
-
-First, you'll need to import the library. You can do it in different ways, depending on your environment:
+Import the package from a module or use `const { ClientJS } = require('clientjs')`.
+On a server, import only. Construct the client in the browser after the document body exists.
 
 ```js
-// in an ES6 environment:
 import { ClientJS } from 'clientjs';
 
-// via CommonJS imports:
-const { ClientJS } = require('clientjs');
-
-// in a browser, when using a script tag:
-const ClientJS = window.ClientJS;
+function readBrowser() {
+  const client = new ClientJS();
+  return client.getBrowser();
+}
 ```
 
-After having imported the library, simply create a new `ClientJS` object and call the `getFingerprint()` method which will return
-the browser/device fingerprint as a 32bit integer hash ID.
+For a script tag, use the base build. Place this example inside the body.
 
-```js
-// Create a new ClientJS object
-const client = new ClientJS();
-
-// Get the client's fingerprint id
-const fingerprint = client.getFingerprint();
-
-// Print the 32bit hash id to the console
-console.log(fingerprint);
+```html
+<script src="https://cdn.jsdelivr.net/npm/clientjs@0.2.2/dist/client.base.min.js"
+        integrity="sha384-Nqx2McHz0wdJyQhKl6NutDNyFI/Ayhh21M0X8/bmkNCI5TPILtTbqdRQzIIpddeQ" crossorigin="anonymous"></script>
+<button id="inspect">Read browser</button>
+<script>
+  document.getElementById('inspect').onclick = () => {
+    console.log(new ClientJS().getBrowser());
+  };
+</script>
 ```
 
-The current data-points that used to generate fingerprint 32bit integer hash ID is listed below:
-- user agent
-- screen print
-- color depth
-- current resolution
-- available resolution
-- device XDPI
-- device YDPI
-- plugin list
-- font list
-- local storage
-- session storage
-- timezone
-- language
-- system language
-- cookies
-- canvas print
+## Fingerprints and privacy
 
-## Bundles
-For maximum flexibility, this library is distributed in 4 different pre-bundled variants for the browser:
+Call `client.getFingerprint()` only when your application needs the result.
+It synchronously reads user-agent, display, plugin, font, storage, timezone, language, cookie and canvas values.
+Font measurement can block rendering. ClientJS does not send the result to a server.
+Tell users what your application collects and how it uses the data.
 
-- `dist/client.min.js` - full distribution bundle, contains Flash and Java detection mechanisms
-- `dist/client.flash.min.js` - contains Flash detection mechanism but misses Java detection (`getJavaVersion()` will throw an error when called)
-- `dist/client.java.min.js` - contains Java detection mechanism but misses Flash detection (`getFlashVersion()` will throw an error when called)
-- `dist/client.base.min.js` - misses both, Flash and Java detection mechanisms (`getFlashVersion()` and `getJavaVersion()` will throw an error when called)
+Use `client.getCustomFingerprint('custom', 'fingerprint')` to choose inputs.
+Pass strings in a consistent order. Parser updates can change derived fields.
+When the browser hides device or OS details, a getter can return `undefined`.
+A user-agent string alone cannot reliably distinguish Windows 10 from Windows 11.
 
-## Available Methods
-Below is the current list of available methods to find information on a users browser/device.
+## Browser bundles
 
-You can find documentation on each method at [clientjs.org](https://clientjs.org/).
+| File under `dist/` | Java version | Flash version |
+| --- | --- | --- |
+| `client.base.min.js` | Throws | Throws |
+| `client.min.js` | Included | Included |
+| `client.java.min.js` | Included | Throws |
+| `client.flash.min.js` | Throws | Included |
+
+Browser bundlers select the base build. The CommonJS entry retains both plugin vendors for compatibility.
+Those vendors may insert elements during browser import. Prefer the base build.
+
+Migrate Bower and plugin consumers to npm and the base API before 1.0.
+The old website script uses a different timezone format. Switch only after checking stored fingerprint compatibility.
+
+## API
 
 ```js
 const client = new ClientJS();
-
+client.getSoftwareVersion();
 client.getBrowserData();
 client.getFingerprint();
-client.getCustomFingerprint(...);
+client.getCustomFingerprint('custom', 'fingerprint');
 
 client.getUserAgent();
 client.getUserAgentLowerCase();
@@ -111,6 +81,7 @@ client.isIE();
 client.isChrome();
 client.isFirefox();
 client.isSafari();
+client.isMobileSafari();
 client.isOpera();
 
 client.getEngine();
@@ -176,46 +147,30 @@ client.isCanvas();
 client.getCanvasPrint();
 ```
 
-## Shoulders of Giants
-It is important to note this project owes much to other pieces great works.
-We had the advantage of observing how others had approached this problem.
+## Develop
 
-Built Upon:
-- https://web.archive.org/web/20200714191004/https://github.com/Valve/fingerprintjs
-- https://web.archive.org/web/20200411083356/https://www.darkwavetech.com/index.php/device-fingerprint-blog
-- http://detectmobilebrowsers.com
-
-## Contributing
-Collaborate by [forking](https://help.github.com/articles/fork-a-repo/) this project and sending a Pull Request this way.
-
-Once cloned, install all dependencies. ClientJS uses [Karma](https://karma-runner.github.io/) as its testing environment.
-
-```shell
-# Install dependencies
-$ npm install
-```
-
-Run Karma and enjoy coding!
-
-```shell
-$ npm test
-```
-
-Thanks for contributing to ClientJS! Please report any bug [here](https://github.com/jackspirou/clientjs/issues).
-
-## Releasing
-
-To make a new release, use the [`release-it`](https://github.com/release-it/release-it) tool, this will guide you through the release process:
+Use the Node version in `.node-version` and its bundled npm.
 
 ```sh
-npx release-it
+npm ci
+npx playwright install chromium firefox webkit
+npm run checks
 ```
 
-You can make a dry run of the release process with the following command:
+Open `site/index.html` after building for the local demo.
+Run `npm run lint` for automatic fixes. The checks leave source files unchanged.
+Keep generated bundles and maps in sync for 0.2.x Git consumers.
 
-```sh
-npx release-it --dry-run
-```
+## Release
 
-## LICENSE
-[Apache License 2.0](https://github.com/jackspirou/clientjs/blob/master/LICENSE)
+1. Check the version, changelog, notices and script integrity value.
+2. Create the matching version tag from a reviewed commit.
+3. Configure npm trusted publishing for `release.yml` and the protected `npm` environment.
+4. Run **Publish candidate** on that tag. The workflow tests the package before publishing under `next`.
+5. Verify registry integrity and consumer imports before promoting to `latest`.
+6. If verification fails, leave the previous stable tag in place and prepare a corrected patch.
+
+## Licensing
+
+ClientJS uses the [Apache License 2.0](LICENSE). See [third-party notices](NOTICE).
+Earlier work includes [Valve fingerprintjs](https://github.com/Valve/fingerprintjs) and [Detect Mobile Browsers](https://detectmobilebrowsers.com/).
