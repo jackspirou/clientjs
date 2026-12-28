@@ -1,5 +1,3 @@
-/* eslint-disable strict */
-
 /**
  * JavaScript code to detect available availability of a
  * particular font in a browser using JavaScript and CSS.
@@ -44,7 +42,7 @@ module.exports = function Detector() {
     s.innerHTML = testString;
     var defaultWidth = {};
     var defaultHeight = {};
-    for (var index in baseFonts) {
+    for (var index = 0; index < baseFonts.length; index++) {
         //get the default width for the three base fonts
         s.style.fontFamily = baseFonts[index];
         h.appendChild(s);
@@ -55,7 +53,7 @@ module.exports = function Detector() {
 
     function detect(font) {
         var detected = false;
-        for (var index in baseFonts) {
+        for (var index = 0; index < baseFonts.length; index++) {
             s.style.fontFamily = font + ',' + baseFonts[index]; // name of the font along with the base font for fallback.
             h.appendChild(s);
             var matched = (s.offsetWidth != defaultWidth[baseFonts[index]] || s.offsetHeight != defaultHeight[baseFonts[index]]);

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>ClientJS · Browser demo</title>
+<style>
+  body { margin: 10vh auto; max-width: 42rem; padding: 0 1.5rem; font: 1.125rem/1.6 system-ui; color: #152d39; }
+  h1 { font-size: clamp(3rem,10vw,5rem); letter-spacing: -.06em; margin: 0; line-height: 1.2; }
+  button { padding: .8em 1.3em; border: 0; border-radius: .4em; background: #075956; color: white; font: inherit; cursor: pointer; }
+  button:hover { background: #053f3d; }
+  output { display: block; margin-top: 1em; font: 1.6rem monospace; }
+  a { color: #075956; }
+</style>
+<main>
+  <h1>ClientJS</h1>
+  <p>Try the browser fingerprint locally. This page reads browser settings, fonts, screen information and canvas output only when you press the button.</p>
+  <p>The result stays on this page. Different browsers can produce the same number, and your number can change over time.</p>
+  <button type="button">Calculate fingerprint</button>
+  <output aria-live="polite"></output>
+  <p><a href="https://github.com/jackspirou/clientjs#readme">Read the installation guide</a></p>
+</main>
+<script src="../dist/client.base.min.js"></script>
+<script>
+  document.querySelector('button').addEventListener('click', () => {
+    const client = new ClientJS();
+    document.querySelector('output').textContent = 'ClientJS ' + client.getSoftwareVersion() + ' · ' + client.getFingerprint();
+  });
+</script>
+</html>
