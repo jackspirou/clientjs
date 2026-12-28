@@ -1,6 +1,6 @@
 {
   "name": "clientjs",
-  "version": "0.2.2",
+  "version": "1.0.0",
   "homepage": "https://github.com/jackspirou/clientjs#readme",
   "repository": {
     "type": "git",
@@ -33,7 +33,7 @@
   },
   "scripts": {
     "build": "rollup -c",
-    "checks": "npm run lint:check && npm run build && npm test && npm run test:pack",
+    "checks": "npm run lint:check && npm test && npm run test:types && npm run test:pack",
     "lint": "eslint . --fix",
     "lint:check": "eslint . --max-warnings 0",
     "test": "playwright test",
@@ -41,16 +41,23 @@
     "prepack": "npm run build",
     "test:browser": "playwright test",
     "test:docs": "playwright test docs",
-    "test:compat": "playwright test variants browser"
+    "test:compat": "playwright test variants browser",
+    "test:types": "tsc --noEmit --strict --module nodenext --target es2022 specs/consumer.mts specs/consumer.cts",
+    "pretest": "npm run build"
   },
-  "main": "src/client.js",
-  "browser": "dist/client.base.min.js",
+  "main": "./src/client.base.js",
   "files": [
-    "dist",
+    "dist/client.mjs",
+    "dist/client.mjs.map",
+    "dist/client.min.js",
+    "dist/client.min.js.map",
+    "dist/client.base.min.js",
+    "dist/client.base.min.js.map",
     "src",
     "logo.jpg",
     "NOTICE",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "MIGRATION.md"
   ],
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -61,14 +68,52 @@
     "@rollup/plugin-terser": "1.1.0",
     "eslint": "10.17.0",
     "globals": "17.15.1",
-    "rollup": "5.2.1"
+    "rollup": "5.2.1",
+    "typescript": "7.1.2"
   },
   "dependencies": {
-    "globalthis": "^1.0.2",
-    "inherits": "^2.0.4",
-    "murmurhash-js": "^1.0.0",
-    "ua-parser-js": "0.7.42"
+    "murmurhash-js": "1.0.0",
+    "ua-parser-js": "1.0.42"
   },
   "license": "Apache-2.0",
-  "packageManager": "npm@11.21.3"
+  "packageManager": "npm@11.21.3",
+  "module": "./dist/client.mjs",
+  "types": "./src/client.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/client.d.ts",
+      "import": "./dist/client.mjs",
+      "require": "./src/client.base.js",
+      "default": "./dist/client.mjs"
+    },
+    "./src/client.base": {
+      "types": "./src/client.d.ts",
+      "default": "./src/client.base.js"
+    },
+    "./src/client.base.js": {
+      "types": "./src/client.d.ts",
+      "default": "./src/client.base.js"
+    },
+    "./dist/client.base.min": {
+      "types": "./src/client.d.ts",
+      "import": "./dist/client.mjs",
+      "default": "./dist/client.base.min.js"
+    },
+    "./dist/client.base.min.js": {
+      "types": "./src/client.d.ts",
+      "import": "./dist/client.mjs",
+      "default": "./dist/client.base.min.js"
+    },
+    "./dist/client.min": {
+      "types": "./src/client.d.ts",
+      "import": "./dist/client.mjs",
+      "default": "./dist/client.min.js"
+    },
+    "./dist/client.min.js": {
+      "types": "./src/client.d.ts",
+      "import": "./dist/client.mjs",
+      "default": "./dist/client.min.js"
+    },
+    "./package.json": "./package.json"
+  }
 }

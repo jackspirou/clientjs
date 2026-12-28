@@ -1,15 +1,11 @@
 import { test, expect } from '@playwright/test';
 import UAParser from 'ua-parser-js';
 
-for (const variant of ['client', 'client.base', 'client.java', 'client.flash']) {
-  test(variant + ' exposes the expected browser, plugin and fingerprint APIs', async ({ page }) => {
+for (const variant of ['client', 'client.base']) {
+  test(variant + ' exposes the expected browser and fingerprint APIs', async ({ page }) => {
     await page.addScriptTag({ path: 'dist/' + variant + '.min.js' });
     const result = await page.evaluate(() => {
       const client = new ClientJS();
-      function plugin(method) {
-        try { return typeof client[method](); }
-        catch (error) { return error.message; }
-      }
       return {
         version: client.getSoftwareVersion(),
         data: client.getBrowserData(),
@@ -21,8 +17,7 @@ for (const variant of ['client', 'client.base', 'client.java', 'client.flash']) 
         fingerprint: client.getFingerprint(),
         custom: client.getCustomFingerprint('custom', 'fingerprint'),
         changed: client.getCustomFingerprint('custom', 'fingerprint :)'),
-        java: plugin('getJavaVersion'),
-        flash: plugin('getFlashVersion'),
+        plugins: document.querySelectorAll('object, embed, applet').length,
       };
     });
     const parsed = new UAParser(await page.evaluate(() => navigator.userAgent)).getResult();
@@ -39,9 +34,6 @@ for (const variant of ['client', 'client.base', 'client.java', 'client.flash']) 
     expect(result.custom).toBe(166029777);
     expect(result.custom).not.toBe(result.fingerprint);
     expect(result.changed).not.toBe(result.custom);
-    for (const plugin of ['java', 'flash']) {
-      if (variant === 'client' || variant === 'client.' + plugin) expect(result[plugin]).toBe('string');
-      else expect(result[plugin]).toMatch(/^Please use .+ if you need this functionality!$/);
-    }
+    expect(result.plugins).toBe(0);
   });
 }
