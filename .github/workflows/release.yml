@@ -1,8 +1,43 @@
 name: Publish candidate
-on: workflow_dispatch
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  check-trust:
+    name: Check npm authentication without publishing
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment:
+      name: npm
+      deployment: false
+    permissions:
+      id-token: write
+    steps:
+      - name: Exchange the GitHub identity for a short-lived clientjs token
+        run: |
+          node --input-type=module <<'NODE'
+          const url = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
+          url.searchParams.set('audience', 'npm:registry.npmjs.org');
+          const github = await fetch(url, {
+            headers: { Authorization: `Bearer ${process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN}` },
+            redirect: 'error',
+          });
+          if (!github.ok) throw new Error(`GitHub OIDC request failed (${github.status})`);
+          const { value } = await github.json();
+          if (!value) throw new Error('GitHub returned no identity token');
+
+          const npm = await fetch('https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/clientjs', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${value}` },
+            redirect: 'error',
+          });
+          if (!npm.ok || !(await npm.json()).token) throw new Error(`npm token exchange failed (${npm.status})`);
+          console.log('npm accepted the workflow identity for clientjs. No package was published.');
+          NODE
   verify:
     if: startsWith(github.ref, 'refs/tags/v')
     uses: ./.github/workflows/checks.yml
@@ -24,6 +59,6 @@ jobs:
           package-manager-cache: false
       - name: Check the tag and publish the tested tarball
         run: |
-          version=$(tar -xOf clientjs-*.tgz package/package.json | jq -er .version)
+          version=$(tar -xOf clientjs-*.tgz package/package.json | jq -er 'select(.name == "clientjs") | .version')
           test "v$version" = "$GITHUB_REF_NAME"
           npm publish "clientjs-$version.tgz" --tag next --provenance --ignore-scripts
