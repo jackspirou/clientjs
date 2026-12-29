@@ -150,12 +150,16 @@ Build artifacts go into the npm tarball. Keep them out of Git.
 
 ## Release
 
+The npm trusted publisher for `clientjs` is `jackspirou/clientjs`, workflow `release.yml`,
+environment `npm`. Run **Publish candidate** on `master` to check authentication without publishing.
+
 1. Check the version, changelog, notices and script integrity value.
-2. Create the matching version tag from a reviewed commit.
-3. Configure npm trusted publishing for `release.yml` and the protected `npm` environment.
-4. Run **Publish candidate** on that tag. The workflow tests the package before publishing under `next`.
-5. Verify registry integrity and consumer imports before promoting to `latest`.
-6. If verification fails, leave the previous stable tag in place and prepare a corrected patch.
+2. Tag the reviewed commit as `v<package version>` and publish the GitHub release for that tag.
+3. Wait for **Publish candidate** to test the package and publish the tested tarball to npm under `next`
+   with provenance. To retry a failed publish, first confirm the version is absent from npm,
+   then run the workflow on the same tag.
+4. Verify registry integrity and consumer imports before running `npm dist-tag add clientjs@<version> latest`.
+   If verification fails, leave the previous stable tag in place and prepare a corrected patch.
 
 ## Licensing
 
