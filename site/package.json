@@ -1,0 +1,7 @@
+{
+  "name": "clientjs-site",
+  "private": true,
+  "devDependencies": {
+    "cf": "1.4.0"
+  }
+}

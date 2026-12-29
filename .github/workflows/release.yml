@@ -1,8 +1,11 @@
-name: Publish candidate
+name: Release
 on:
-  release:
-    types: [published]
+  push:
+    tags: ['v*.*.*']
   workflow_dispatch:
+concurrency:
+  group: clientjs-release-${{ github.event_name }}
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -38,9 +41,11 @@ jobs:
           if (!npm.ok || !(await npm.json()).token) throw new Error(`npm token exchange failed (${npm.status})`);
           console.log('npm accepted the workflow identity for clientjs. No package was published.');
           NODE
+
   verify:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
     uses: ./.github/workflows/checks.yml
+
   publish:
     needs: verify
     runs-on: ubuntu-latest
@@ -57,8 +62,151 @@ jobs:
         with:
           node-version: '26.15.1'
           package-manager-cache: false
-      - name: Check the tag and publish the tested tarball
+      - name: Publish the tested tarball once under next
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+          PUBLISH: ${{ needs.verify.outputs.publish }}
+          LATEST: ${{ needs.verify.outputs.latest }}
+          NEXT: ${{ needs.verify.outputs.next }}
         run: |
-          version=$(tar -xOf clientjs-*.tgz package/package.json | jq -er 'select(.name == "clientjs") | .version')
-          test "v$version" = "$GITHUB_REF_NAME"
-          npm publish "clientjs-$version.tgz" --tag next --provenance --ignore-scripts
+          file="clientjs-$VERSION.tgz"
+          test "v$VERSION" = "$GITHUB_REF_NAME"
+          tar -xOf "$file" package/package.json | jq -e --arg v "$VERSION" '.name == "clientjs" and .version == $v'
+          if [[ $PUBLISH == true ]]; then
+            npm view clientjs dist-tags --json --prefer-online | jq -e --arg old "$LATEST" --arg next "$NEXT" \
+              '.latest == $old and (.next // "") == $next'
+            npm publish "$file" --tag next --provenance --ignore-scripts
+          fi
+
+  registry:
+    needs: [verify, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15.1'
+          package-manager-cache: false
+      - name: Compare npm bytes and install in a clean consumer
+        run: bash scripts/verify-registry.sh "${GITHUB_REF_NAME#v}"
+
+  promote:
+    needs: [verify, registry]
+    if: needs.verify.outputs.stable == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: npm
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15.1'
+          package-manager-cache: false
+      - name: Promote the verified version unless latest changed
+        env:
+          OLD: ${{ needs.verify.outputs.latest }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          latest=$(npm view clientjs dist-tags.latest --prefer-online)
+          if [[ $latest != "$version" ]]; then
+            test "$latest" = "$OLD"
+            npm dist-tag add "clientjs@$version" latest
+          fi
+          for delay in 0 3 6 12 24; do
+            sleep "$delay"
+            if [[ $(npm view clientjs dist-tags.latest --prefer-online) == "$version" ]]; then exit 0; fi
+          done
+          exit 1
+
+  github-release:
+    needs: promote
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+      - name: Publish release notes, tarball and browser bundles
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=$GITHUB_REF_NAME
+          file="clientjs-${tag#v}.tgz"
+          test "$(npm view clientjs dist-tags.latest --prefer-online)" = "${tag#v}"
+          tar -xzf "$file" package/dist
+          if ! gh release view "$tag" >/dev/null; then
+            gh release create "$tag" --draft --verify-tag --generate-notes --title "ClientJS ${tag#v}"
+          fi
+          gh release view "$tag" --json assets,isDraft > release.json
+          if jq -e .isDraft release.json; then
+            for asset in "$file" package/dist/*; do
+              if ! jq -e --arg name "$(basename "$asset")" 'any(.assets[]; .name == $name)' release.json; then
+                gh release upload "$tag" "$asset"
+              fi
+            done
+          fi
+          gh release download "$tag" --dir published
+          for asset in "$file" package/dist/*; do
+            cmp "$asset" "published/$(basename "$asset")"
+          done
+          if jq -e .isDraft release.json; then
+            gh release edit "$tag" --draft=false --latest
+          fi
+
+  deploy:
+    needs: github-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: cloudflare
+      url: https://clientjs.org/
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15.1'
+          package-manager-cache: false
+      - name: Prepare the verified site and browser
+        run: |
+          npm ci --ignore-scripts
+          npm ci --prefix site --ignore-scripts
+          npx --no-install playwright install --with-deps chromium
+          bash scripts/stage-site.sh "clientjs-${GITHUB_REF_NAME#v}.tgz" "$RUNNER_TEMP/public"
+          test "$(npm view clientjs dist-tags.latest --prefer-online)" = "${GITHUB_REF_NAME#v}"
+      - name: Deploy clientjs.org
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: bash scripts/deploy-site.sh "$RUNNER_TEMP/public"
+      - name: Check HTTPS, redirects, bundles and demo
+        timeout-minutes: 5
+        run: |
+          for delay in 0 10 30; do
+            sleep "$delay"
+            if bash scripts/check-site.sh "$RUNNER_TEMP/public"; then exit 0; fi
+          done
+          exit 1
+      - name: Restore the prior Worker if this attempt is still live
+        if: failure() && steps.deploy.outputs.previous != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PREVIOUS: ${{ steps.deploy.outputs.previous }}
+        run: bash scripts/rollback-site.sh
