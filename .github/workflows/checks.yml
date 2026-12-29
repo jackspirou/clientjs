@@ -4,25 +4,54 @@ on:
   push:
     branches: [master]
   workflow_call:
+    outputs:
+      version:
+        value: ${{ jobs.test.outputs.version }}
+      latest:
+        value: ${{ jobs.test.outputs.latest }}
+      next:
+        value: ${{ jobs.test.outputs.next }}
+      publish:
+        value: ${{ jobs.test.outputs.publish }}
+      stable:
+        value: ${{ jobs.test.outputs.stable }}
 permissions:
   contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      latest: ${{ steps.plan.outputs.latest }}
+      next: ${{ steps.plan.outputs.next }}
+      publish: ${{ steps.plan.outputs.publish }}
+      stable: ${{ steps.plan.outputs.stable }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
+      - id: plan
+        if: github.ref_type == 'tag'
+        run: node scripts/release.mjs
       - run: npm audit --audit-level=high
       - run: npx --no-install playwright install --with-deps chromium firefox webkit
       - run: npm run checks
-      - run: npm pack --ignore-scripts
+        env:
+          CLIENTJS_PACK_DIR: ${{ github.workspace }}
+      - name: Validate the site before any release
+        run: |
+          npm ci --prefix site --ignore-scripts
+          npm audit --prefix site --audit-level=high
+          bash scripts/stage-site.sh clientjs-*.tgz "$RUNNER_TEMP/public"
+          cd site
+          ./node_modules/.bin/cf deploy "$RUNNER_TEMP/public" --dry-run
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package

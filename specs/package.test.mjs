@@ -2,15 +2,20 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 
 test('a clean consumer can install and import the package without browser globals', t => {
   const cwd = mkdtempSync(join(tmpdir(), 'clientjs-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   writeFileSync(join(cwd, 'package.json'), '{"private":true}');
-  const [pack] = JSON.parse(execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', cwd]));
-  execFileSync('npm', ['install', '--no-audit', '--no-fund', './' + pack.filename], { cwd });
+  const destination = process.env.CLIENTJS_PACK_DIR || cwd;
+  let tarball = process.env.CLIENTJS_TARBALL;
+  if (!tarball) {
+    const [pack] = JSON.parse(execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', destination]));
+    tarball = join(destination, pack.filename);
+  }
+  execFileSync('npm', ['install', '--no-audit', '--no-fund', resolve(tarball)], { cwd });
   assert.equal(existsSync(join(cwd, 'node_modules/clientjs/sauce.json')), false);
   execFileSync(process.execPath, ['--input-type=module', '-e', `
     import assert from 'node:assert/strict';
